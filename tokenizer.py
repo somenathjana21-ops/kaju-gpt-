@@ -4,7 +4,7 @@
 """
 from pathlib import Path
 from collections import Counter
-
+import json
 
 def merge(ids : list[int] , pair : tuple[int,int],new_id = int) -> list[int]:
     #replace every adjacent occurrence of pair with new id 
@@ -43,12 +43,44 @@ def encode ( text : str , merges : dict[tuple[int,int],int]) -> list[int]:
         ids = merge(ids,pair,merges[pair])
     return ids
 
-corpus = (Path(__file__).resolve().parent / "corpus.txt").read_text(encoding="utf-8")
-merges = train_bpe(corpus,vocab_size= 15000)
+def decode(ids:list[int] , vocab : dict[int,bytes]) -> str:
+    raw_bytes = b"".join(vocab[i] for i in ids)
+    return raw_bytes.decode("utf-8",errors = "replace")
 
-sample = "Hello World"
-encoded = encode(sample,merges)
-print("Merges learned : " , len(merges))
-print("Encoded IDs: ", encoded )
+def save_merges(merges:dict[tuple[int,int],int],path: Path) -> None:
+    data = {f"{a},{b}": new_id for (a,b) , new_id in merges.items()}
+    path.write_text(json.dumps(data,indent = 2 ), encoding="utf-8")
+
+def load_tokenizer(path: Path)->tuple[dict[tuple[int, int], int], dict[int, bytes]]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    merges = {}
+    vocab = {i: bytes ([i]) for i in range(256
+    )}
+    for pair_str , new_id in sorted(raw.items(),key = lambda x : x[1]):
+        a,b = map(int,pair_str(","))
+        merges[(a,b)] = new_id
+        vocab[new_id] = vocab[a] + vocab[b]
+    return merges , vocab
 
 
+
+
+if __name__ == "__main__":
+    base_dir = Path(__file__).resolve().parent
+    corpus_path = base_dir / "corpus.txt"
+    merges_path = base_dir / "merges.json"
+
+    corpus = corpus_path.read_text(encoding="utf-8")
+    merges = train_bpe(corpus,vocab_size = 4096)
+    save_merges(merges,merges_path)
+    print(f"Saved {len(merges)} merges to {merges_path}")
+
+    #verfications
+    loaded_merges , vocab = load_tokenizer(merges_path)
+    sample = "Testing tokenizer verification"
+    encoded = encode(sample,loaded_merges)
+    decoded = decode(encoded,vocab)
+    assert decoded == sample , "Verification mismat "
+    print("Passed" , encoded)
+
+    
