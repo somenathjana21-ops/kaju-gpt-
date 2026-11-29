@@ -47,15 +47,15 @@ def decode(ids:list[int] , vocab : dict[int,bytes]) -> str:
     raw_bytes = b"".join(vocab[i] for i in ids)
     return raw_bytes.decode("utf-8",errors = "replace")
 
-def save_merges(merges:dict[tuple[int,int],int],path: Path) -> None:
+def save_merges(merges:dict[tuple[int,int],int],path: Path) -> None: #converting to strings for json
     data = {f"{a},{b}": new_id for (a,b) , new_id in merges.items()}
     path.write_text(json.dumps(data,indent = 2 ), encoding="utf-8")
 
 def load_tokenizer(path: Path)->tuple[dict[tuple[int, int], int], dict[int, bytes]]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     merges = {}
-    vocab = {i: bytes ([i]) for i in range(256
-    )}
+    vocab = {i: bytes ([i]) for i in range(256)}
+    
     for pair_str , new_id in sorted(raw.items(),key = lambda x : x[1]):
         a,b = map(int,pair_str(","))
         merges[(a,b)] = new_id
