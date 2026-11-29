@@ -55,7 +55,6 @@ def load_tokenizer(path: Path)->tuple[dict[tuple[int, int], int], dict[int, byte
     raw = json.loads(path.read_text(encoding="utf-8"))
     merges = {}
     vocab = {i: bytes ([i]) for i in range(256)}
-    
     for pair_str , new_id in sorted(raw.items(),key = lambda x : x[1]):
         a,b = map(int,pair_str(","))
         merges[(a,b)] = new_id
