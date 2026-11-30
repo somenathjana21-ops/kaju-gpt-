@@ -1,31 +1,30 @@
 """splits corpus.txt into different files for easier data flow"""
 from pathlib import Path
-import os
+from contextlib import ExitStack
 
 
 
-def split(input_path = "corpus.txt",n = 10 , prefix = "corpus_part"):
-    project_root = os.path.dirname(os.path.abspath(__file__))
 
-    Path("corpus_splits").mkdir(parents=True , exist_ok=True)
-    target_directory = Path("corpus_splits/")
-    os.chdir(target_directory)
-    for i in range(1,n+1):
-        with open(f"{prefix}_{i}.txt" , "w" , encoding="utf-8"):
-            pass
-    os.chdir(project_root)
+def split(input_path = "corpus.txt" , n = 10 , prefix = "corpus_part"):
+    project_root = Path(__file__).resolve().parent
+    input_path = project_root / input_path
+
+    output_dir = project_root/"corpus_splits"
+    output_dir.mkdir(parents=True,exist_ok=True)
+    with ExitStack() as stack:
+        files = [
+            stack.enter_context(
+                open(output_dir/f"{prefix}_{i}.txt" , "w", encoding = "utf-8")
+
+            )
+            for i in range( 1 , n+ 1)
+        ]
+        with open( input_path ,"r",encoding="utf-8") as src:
+            for i , line in enumerate(src):
+                files[i% n ].write(line)
+
     
-    with open(input_path,"r",encoding="utf-8") as src:
-        for i , line in enumerate(src):
-            with open("corpus_splits/"f"{prefix}_{i%n}.txt","a",encoding="utf-8") as out:
-                out.write(line)
-
-
-
-            
-
-    
-
-
-split()    
+if __name__ == "__main__":
+    split()    
+#all tested and working
 
