@@ -3,3 +3,6 @@ raw/
 corpus.txt
 
 corpus_splits/
+
+
+tokenizer.json
